@@ -16,7 +16,8 @@ export type WidgetType =
   | "social"
   | "grid"
   | "group"
-  | "typography";
+  | "typography"
+  | "pay-button";
 
 export interface WidgetLayout {
   width?: "full" | "wide" | "narrow" | "container";
@@ -74,13 +75,13 @@ export interface TestimonialsWidgetData {
 export interface PricingWidgetData {
   heading?: string;
   subtitle?: string;
-  tiers: { name: string; price: string; features: string[]; cta?: string; popular?: boolean }[];
+  tiers: { name: string; price: string; features: string[]; cta?: string; popular?: boolean; payAmount?: number }[];
 }
 
 export interface MenuWidgetData {
   heading: string;
   subtitle?: string;
-  items: { name: string; description: string; price: string; badge?: string }[];
+  items: { name: string; description: string; price: string; badge?: string; payAmount?: number }[];
 }
 
 export interface DividerWidgetData {
@@ -154,6 +155,13 @@ export interface TypographyWidgetData {
   color?: string;
 }
 
+export interface PayButtonWidgetData {
+  label: string;
+  amount: number;
+  description: string;
+  buttonVariant: "primary" | "secondary" | "outline";
+}
+
 export type WidgetData =
   | HeroWidgetData
   | TextBlockWidgetData
@@ -172,7 +180,8 @@ export type WidgetData =
   | SocialWidgetData
   | GridWidgetData
   | GroupWidgetData
-  | TypographyWidgetData;
+  | TypographyWidgetData
+  | PayButtonWidgetData;
 
 export interface PageWidget {
   id: string;

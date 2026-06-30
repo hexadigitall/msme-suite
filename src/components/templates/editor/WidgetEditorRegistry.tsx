@@ -18,6 +18,7 @@ import { Editor as SocialEditor } from "~/components/templates/widgets/social";
 import { Editor as GridEditor } from "~/components/templates/widgets/grid";
 import { Editor as GroupEditor } from "~/components/templates/widgets/group";
 import { Editor as TypographyEditor } from "~/components/templates/widgets/typography";
+import { Editor as PayButtonEditor } from "~/components/templates/widgets/pay-button";
 
 const editorMap: Record<string, ComponentType<{ data: WidgetData; onChange: (d: WidgetData) => void }>> = {
   hero: HeroEditor,
@@ -38,6 +39,7 @@ const editorMap: Record<string, ComponentType<{ data: WidgetData; onChange: (d: 
   grid: GridEditor,
   group: GroupEditor,
   typography: TypographyEditor,
+  "pay-button": PayButtonEditor,
 };
 
 export function getWidgetEditor(type: string): ComponentType<{ data: WidgetData; onChange: (d: WidgetData) => void }> | undefined {

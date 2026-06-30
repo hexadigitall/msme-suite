@@ -210,6 +210,17 @@ const widgetDefinitions: WidgetDefinition[] = [
     }),
   },
   {
+    type: "pay-button",
+    label: "Pay Button",
+    icon: "💳",
+    defaultData: (): WidgetData => ({
+      label: "Pay Now",
+      amount: 5000,
+      description: "Payment for services",
+      buttonVariant: "primary",
+    }),
+  },
+  {
     type: "typography",
     label: "Typography",
     icon: "🔤",

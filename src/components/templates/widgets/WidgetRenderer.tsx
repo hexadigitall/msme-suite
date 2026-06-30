@@ -17,6 +17,7 @@ import { Renderer as SocialRenderer } from "./social";
 import { Renderer as GridRenderer } from "./grid";
 import { Renderer as GroupRenderer } from "./group";
 import { Renderer as TypographyRenderer } from "./typography";
+import { Renderer as PayButtonRenderer } from "./pay-button";
 
 interface WidgetRendererProps {
   type: WidgetType;
@@ -61,6 +62,8 @@ export function WidgetRenderer({ type, data }: WidgetRendererProps) {
       return <GroupRenderer data={data} />;
     case "typography":
       return <TypographyRenderer data={data} />;
+    case "pay-button":
+      return <PayButtonRenderer data={data} />;
     default:
       return null;
   }

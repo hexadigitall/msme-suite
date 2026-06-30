@@ -1,8 +1,11 @@
 import type { PricingWidgetData, WidgetData } from "~/data/widgets/types";
 import { FieldEditor } from "../editor/widgets/FieldEditor";
+import { useMerchantKey } from "~/data/payment/context";
+import { PayButtonInline } from "./shared/PayButtonInline";
 
 function Renderer({ data }: { data: WidgetData }) {
   const d = data as PricingWidgetData;
+  const merchantKey = useMerchantKey();
   return (
     <section className="py-16 px-6">
       <div className="max-w-6xl mx-auto">
@@ -44,7 +47,16 @@ function Renderer({ data }: { data: WidgetData }) {
                   </li>
                 ))}
               </ul>
-              {tier.cta && (
+              {tier.payAmount && tier.payAmount > 0 && merchantKey ? (
+                <div className="mt-8">
+                  <PayButtonInline
+                    merchantKey={merchantKey}
+                    amount={tier.payAmount}
+                    label={tier.cta || "Buy Now"}
+                    description={`${tier.name} - ${tier.price}`}
+                  />
+                </div>
+              ) : tier.cta ? (
                 <a
                   href="#"
                   className={`mt-8 block w-full py-3 px-6 rounded-lg font-medium text-center transition ${
@@ -55,7 +67,7 @@ function Renderer({ data }: { data: WidgetData }) {
                 >
                   {tier.cta}
                 </a>
-              )}
+              ) : null}
             </div>
           ))}
         </div>
@@ -116,7 +128,7 @@ function Editor({
               />
             </div>
             <div className="mb-1">
-              <label className="block text-[10px] text-gray-500 mb-0.5">Price</label>
+              <label className="block text-[10px] text-gray-500 mb-0.5">Price (display)</label>
               <input
                 type="text"
                 value={tier.price}
@@ -125,6 +137,21 @@ function Editor({
                   next[i] = { ...next[i], price: e.target.value } as typeof d.tiers[number];
                   onChange({ ...d, tiers: next });
                 }}
+                className="w-full px-2 py-1 text-xs bg-gray-700 border border-gray-600 rounded text-white focus:ring-1 focus:ring-indigo-500 focus:border-transparent"
+              />
+            </div>
+            <div className="mb-1">
+              <label className="block text-[10px] text-gray-500 mb-0.5">Pay Amount (NGN)</label>
+              <input
+                type="number"
+                min={0}
+                value={tier.payAmount ?? ""}
+                onChange={(e) => {
+                  const next = [...d.tiers];
+                  next[i] = { ...next[i], payAmount: parseInt(e.target.value) || 0 } as typeof d.tiers[number];
+                  onChange({ ...d, tiers: next });
+                }}
+                placeholder="0 = disabled"
                 className="w-full px-2 py-1 text-xs bg-gray-700 border border-gray-600 rounded text-white focus:ring-1 focus:ring-indigo-500 focus:border-transparent"
               />
             </div>
@@ -186,7 +213,7 @@ function Editor({
               ...d,
               tiers: [
                 ...d.tiers,
-                { name: "", price: "", features: [], cta: "", popular: false },
+                { name: "", price: "", features: [], cta: "", popular: false, payAmount: 0 },
               ],
             })
           }

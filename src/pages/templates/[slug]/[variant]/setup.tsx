@@ -14,6 +14,10 @@ import type { PageWidget } from "~/data/widgets/types";
 import { getDefaultWidgetData } from "~/data/widgets/registry";
 import { BrandEditor } from "~/components/templates/editor/BrandEditor";
 import { defaultBrandSettings, type BrandSettings } from "~/data/branding/types";
+import { MerchantPaystackEditor } from "~/components/templates/editor/MerchantPaystackEditor";
+import { defaultPaymentSettings, type MerchantPaymentSettings, PAYMENT_STORAGE_KEY_PREFIX } from "~/data/payment/types";
+import { PaymentProvider } from "~/data/payment/context";
+import { SetupGuide } from "~/components/templates/editor/SetupGuide";
 
 interface Customization {
   businessName?: string;
@@ -35,9 +39,11 @@ export default function SetupPage() {
   const [paying, setPaying] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const paystackReady = useRef(false);
-  const [editorTab, setEditorTab] = useState<"content" | "widgets" | "branding">("content");
+  const [editorTab, setEditorTab] = useState<"content" | "widgets" | "branding" | "payments">("content");
   const [widgets, setWidgets] = useState<PageWidget[]>([]);
   const [brandSettings, setBrandSettings] = useState<BrandSettings>(defaultBrandSettings());
+  const [paymentSettings, setPaymentSettings] = useState<MerchantPaymentSettings>(defaultPaymentSettings());
+  const [showGuide, setShowGuide] = useState(false);
 
   const loadContent = useCallback(() => {
     if (!slug || !variantId) return;
@@ -92,6 +98,26 @@ export default function SetupPage() {
     }
   }, [slug, variantId]);
 
+  const loadPaymentSettings = useCallback(() => {
+    if (!slug || !variantId) return;
+    const saved = localStorage.getItem(`${PAYMENT_STORAGE_KEY_PREFIX}${slug}-${variantId}`);
+    if (saved) {
+      try {
+        setPaymentSettings(JSON.parse(saved) as MerchantPaymentSettings);
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [slug, variantId]);
+
+  const handlePaymentChange = useCallback(
+    (settings: MerchantPaymentSettings) => {
+      setPaymentSettings(settings);
+      localStorage.setItem(`${PAYMENT_STORAGE_KEY_PREFIX}${slug}-${variantId}`, JSON.stringify(settings));
+    },
+    [slug, variantId]
+  );
+
   const handleBrandChange = useCallback(
     (settings: BrandSettings) => {
       setBrandSettings(settings);
@@ -112,7 +138,8 @@ export default function SetupPage() {
       }
       loadContent();
       loadWidgets();
-      loadBrandSettings();
+        loadBrandSettings();
+      loadPaymentSettings();
       setLoaded(true);
     }
   }, [slug, variantId, loadContent, loadWidgets, loadBrandSettings]);
@@ -306,6 +333,12 @@ export default function SetupPage() {
             {category.icon} {customizedVariant.name}
           </span>
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setShowGuide(true)}
+              className="text-xs text-indigo-600 hover:text-indigo-800 transition-colors font-medium"
+            >
+              Help
+            </button>
             {brandSettings.primaryColor && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-purple-700 bg-purple-50 border border-purple-200">
                 Branded
@@ -332,11 +365,13 @@ export default function SetupPage() {
             "--color-accent": brandSettings.accentColor || activeColor,
           } as React.CSSProperties}
         >
-          {TemplateComponent ? (
-            <TemplateComponent key={renderKey} category={category} variant={customizedVariant} />
-          ) : (
-            <VariantPreview category={category} variant={variant} />
-          )}
+          <PaymentProvider value={{ merchantPublicKey: paymentSettings.paystackPublicKey }}>
+            {TemplateComponent ? (
+              <TemplateComponent key={renderKey} category={category} variant={customizedVariant} />
+            ) : (
+              <VariantPreview category={category} variant={variant} />
+            )}
+          </PaymentProvider>
           {widgets.length > 0 && (
             <div className="border-t border-gray-200 mt-8">
               <div className="max-w-7xl mx-auto px-4 py-4">
@@ -344,7 +379,9 @@ export default function SetupPage() {
                   Extra Content
                 </h3>
               </div>
-              <WidgetPageRenderer widgets={widgets} />
+              <PaymentProvider value={{ merchantPublicKey: paymentSettings.paystackPublicKey }}>
+                <WidgetPageRenderer widgets={widgets} />
+              </PaymentProvider>
             </div>
           )}
         </div>
@@ -381,6 +418,16 @@ export default function SetupPage() {
               >
                 Branding
               </button>
+              <button
+                onClick={() => setEditorTab("payments")}
+                className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
+                  editorTab === "payments"
+                    ? "text-indigo-400 border-b-2 border-indigo-400"
+                    : "text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                Payments
+              </button>
             </div>
             <div className="p-4">
               {editorTab === "content" ? (
@@ -399,6 +446,11 @@ export default function SetupPage() {
                   onChange={saveWidgets}
                   isPaid={isPaid}
                   onPay={handlePay}
+                />
+              ) : editorTab === "payments" ? (
+                <MerchantPaystackEditor
+                  settings={paymentSettings}
+                  onChange={handlePaymentChange}
                 />
               ) : (
                 <BrandEditor
@@ -420,6 +472,13 @@ export default function SetupPage() {
               Dismiss
             </button>
           </div>
+        )}
+        {showGuide && (
+          <SetupGuide
+            onClose={() => setShowGuide(false)}
+            isPaid={isPaid}
+            hasPaymentKey={!!paymentSettings.paystackPublicKey}
+          />
         )}
         {paying && (
           <div className="fixed inset-0 bg-black/20 z-[80] flex items-center justify-center">
